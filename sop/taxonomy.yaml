@@ -1,0 +1,29 @@
+# Health issue / sub-issue taxonomy. The SOP index is derived from the health_*.yaml
+# files (each declares the sub_issue_types it serves); this file documents the tree and
+# the canonical owning team per branch. Keep enums in sync with app/schemas.py.
+product: health
+issues:
+  claim_delay:
+    label: Claim delayed / no update
+    sub_issues: [claim_intimation_delay, claim_doc_pending, reimbursement_delay, reimbursement_shortpay]
+    sop: [health-claims-intimation, health-reimbursement]
+  cashless:
+    label: Cashless authorization issue
+    sub_issues: [cashless_delay, cashless_denial]
+    sop: [health-cashless]
+  claim_denial:
+    label: Claim denied / repudiated
+    sub_issues: [grievance_repudiation]
+    sop: [health-grievance]
+  refund:
+    label: Refund / cancellation
+    sub_issues: [refund_delay, cancellation]
+    sop: [health-refund-cancellation]
+  issuance:
+    label: Policy issuance / document
+    sub_issues: [issuance_tat, policy_not_received]
+    sop: [health-issuance]
+  mis_selling:
+    label: Mis-selling
+    sub_issues: [mis_selling]
+    sop: [health-grievance]

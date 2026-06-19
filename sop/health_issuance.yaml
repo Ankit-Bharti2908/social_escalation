@@ -1,0 +1,31 @@
+sop_id: health-issuance
+product: health
+title: Health Policy Issuance & Dispatch
+owner: Issuance Ops
+issue_types: [issuance]
+sub_issue_types: [issuance_tat, policy_not_received]
+steps:
+  - step_id: step-1
+    actor: customer
+    action: Pay premium and submit application
+    sla_hours: null
+    start_field: null
+    end_field: null
+    precondition: null
+    text: Customer pays the premium and submits the proposal/application.
+  - step_id: step-2
+    actor: PB-ops
+    action: Underwrite and issue policy
+    sla_hours: 120
+    start_field: application_date
+    end_field: issued_date
+    precondition: premium_paid
+    text: PB underwrites and issues the policy within 5 days (120h) of a completed, paid application.
+  - step_id: step-3
+    actor: PB-ops
+    action: Dispatch policy document / number to customer
+    sla_hours: 48
+    start_field: issued_date
+    end_field: document_sent_date
+    precondition: policy_issued
+    text: PB sends the policy document and policy number to the customer within 48h of issuance.

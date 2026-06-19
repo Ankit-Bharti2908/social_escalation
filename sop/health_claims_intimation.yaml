@@ -1,0 +1,41 @@
+sop_id: health-claims-intimation
+product: health
+title: Health Claim Intimation & Registration
+owner: Health Claims Ops
+issue_types: [claim_delay]
+sub_issue_types: [claim_intimation_delay, claim_doc_pending]
+# Each step is machine-checkable: actor + sla_hours + the two claim/policy date fields
+# whose gap must be <= sla_hours. A breached step whose actor is PB-ops is the root cause.
+steps:
+  - step_id: step-1
+    actor: customer
+    action: Intimate claim and upload required documents
+    sla_hours: null
+    start_field: null
+    end_field: null
+    precondition: null
+    text: Customer intimates the claim and uploads the required documents.
+  - step_id: step-2
+    actor: PB-ops
+    action: Verify documents are complete
+    sla_hours: 24
+    start_field: intimation_date
+    end_field: docs_received_date
+    precondition: claim_intimated
+    text: PB verifies and confirms the submitted documents are complete within 24h of intimation.
+  - step_id: step-3
+    actor: PB-ops
+    action: Forward claim-intimation form to insurer
+    sla_hours: 48
+    start_field: docs_received_date
+    end_field: intimation_forwarded_date
+    precondition: documents_complete
+    text: PB forwards the claim-intimation form to the insurer within 48h of documents being complete.
+  - step_id: step-4
+    actor: insurer
+    action: Acknowledge and register the claim
+    sla_hours: 72
+    start_field: intimation_forwarded_date
+    end_field: insurer_ack_date
+    precondition: intimation_forwarded
+    text: The insurer acknowledges and registers the claim within 72h of receiving the intimation.

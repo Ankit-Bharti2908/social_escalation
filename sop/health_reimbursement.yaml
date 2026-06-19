@@ -1,0 +1,41 @@
+sop_id: health-reimbursement
+product: health
+title: Health Reimbursement Claim Settlement
+owner: Reimbursement Cell
+issue_types: [claim_delay]
+sub_issue_types: [reimbursement_delay, reimbursement_shortpay]
+steps:
+  - step_id: step-1
+    actor: customer
+    action: Submit reimbursement claim with bills
+    sla_hours: null
+    start_field: null
+    end_field: null
+    precondition: null
+    text: Customer submits the reimbursement claim with hospital bills and documents.
+  - step_id: step-2
+    actor: PB-ops
+    action: Forward reimbursement file to insurer
+    sla_hours: 48
+    start_field: docs_received_date
+    end_field: intimation_forwarded_date
+    precondition: documents_complete
+    text: PB forwards the complete reimbursement file to the insurer within 48h.
+  - step_id: step-3
+    actor: insurer
+    action: Assess and settle the claim
+    sla_hours: 168
+    start_field: insurer_ack_date
+    end_field: settlement_date
+    precondition: file_forwarded
+    text: The insurer assesses and settles the claim within 7 days of acknowledgement.
+  - step_id: step-4
+    actor: PB-ops
+    action: Share settlement statement / deduction breakup
+    sla_hours: 24
+    start_field: settlement_date
+    end_field: breakup_shared_date
+    precondition: claim_settled
+    text: >-
+      PB shares the settlement statement with a clear deduction breakup within 24h of
+      settlement. A short-payment without a breakup is a PB process breach.
