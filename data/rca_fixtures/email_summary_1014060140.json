@@ -1,0 +1,20 @@
+{
+  "lead_id": 1014060140,
+  "email_summary_history": [
+    {
+      "summary": "On 24 May 2026, the customer disputes the rejection of cashless claim 1112685302072 under policy 31-24-0287188-01, asserting all medical details were disclosed at inception and challenging the non-disclosure of hypertension.",
+      "problem_area": "Rejection of cashless claim; alleged non-disclosure of hypertension disputed.",
+      "sentAt": "2026-05-24T20:47:12.4258119+05:30"
+    },
+    {
+      "summary": "On 27 May 2026, the agent informed the customer the claim was rejected due to pre-existing hypertension not disclosed at inception, and requested documents for review.",
+      "problem_area": "Claim rejected; pre-existing condition non-disclosure; documents requested.",
+      "sentAt": "2026-05-27T13:05:09.3629152+05:30"
+    },
+    {
+      "summary": "On 01 Jun 2026, the customer filed a formal complaint over wrongful repudiation, citing continuous coverage since 2018 and portability to Aditya Birla in Feb 2025, and requested IRDA intervention.",
+      "problem_area": "Wrongful repudiation; requests IRDA intervention.",
+      "sentAt": "2026-06-01T16:38:18.6200534+00:00"
+    }
+  ]
+}

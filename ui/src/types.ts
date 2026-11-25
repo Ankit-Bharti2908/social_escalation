@@ -1,243 +1,112 @@
+// Mirrors app/schemas.py
+
+export type Channel = "email" | "linkedin" | "x";
+export type Category =
+  | "SPAM" | "COMPLAINT" | "APPRECIATION" | "NEWS" | "QUERY" | "FEEDBACK" | "LEAD" | "OTHER";
+export type Product = "Health" | "Motor" | "TwoWheeler" | "Other";
+export type Outcome =
+  | "duplicate" | "dropped" | "replied" | "resolved" | "rca_complete"
+  | "info_requested" | "needs_human" | "pending";
+
+export interface Entry {
+  id: string;
+  channel: Channel;
+  author_handle: string;
+  author_name?: string | null;
+  subject?: string | null;
+  content: string;
+  url?: string | null;
+  external_id?: string | null;
+  metadata: Record<string, any>;
+  received_at: string;
+  created_at: string;
+}
+
+export interface Classification {
+  id: string; entry_id: string; classification: Category;
+  confidence: number; reason: string; model: string; created_at: string;
+}
+
+export interface Reply {
+  id: string; entry_id: string; message: string;
+  category?: Category | null; model: string; created_at: string;
+  posted?: boolean; post_status?: string | null; posted_at?: string | null;
+}
+
+export interface Extraction {
+  id: string; entry_id: string;
+  insured_name?: string | null; insurer_name?: string | null; product: Product;
+  policy_no?: string | null; plan_name?: string | null;
+  vehicle_registration_number?: string | null; model: string; created_at: string;
+}
+
+export interface IdentityCandidate {
+  customer_id?: string | null; lead_id?: string | null; insured_name?: string | null;
+  product?: string | null; insurer?: string | null; plan_name?: string | null;
+  policy_no?: string | null; registration_number?: string | null;
+  score: number; matched_on: string[];
+}
+
+export interface IdentityResolution {
+  id: string; entry_id: string; identified: boolean; confidence: number;
+  candidate_count: number; candidates: IdentityCandidate[]; created_at: string;
+}
+
+export interface RcaEvidence { ref: string; source: string; cited_as: string; detail: string; }
+export interface RcaEvent { date?: string | null; description: string; source_refs: string[]; evidence?: RcaEvidence[]; }
+export interface RcaGap { category: string; title: string; detail: string; source_refs: string[]; evidence?: RcaEvidence[]; }
+export interface RcaActionItems { product: string[]; process: string[]; bd_team: string[]; communications: string[]; }
+export interface RcaResult {
+  issue_type?: string | null; sub_issue_type?: string | null; insurer?: string | null;
+  case_summary: string; events: RcaEvent[]; identified_gaps: RcaGap[];
+  action_items: RcaActionItems; current_standing: string; root_cause: string;
+  confidence: number; sources_used: string[];
+}
+export interface RcaAnalysis {
+  id: string; entry_id?: string | null; lead_id: string; result: RcaResult;
+  model: string; created_at: string;
+}
+
+export interface TraceEvent { node: string; status: string; summary: string; data: Record<string, any>; }
+export interface RunTrace { run_id: string; entry_id: string; outcome: Outcome; started_at: string; events: TraceEvent[]; }
+
 export interface CaseRow {
-  case_id: string;
-  mention_id?: string;
-  source?: string;
-  sub_source?: string;
-  author?: string;
-  text?: string;
-  status: string;
-  workable?: number;
-  product?: string;
-  issue_type?: string;
-  sub_issue_type?: string;
-  severity?: number;
-  sentiment?: string;
-  dismissal_reason?: string;
-  identity_tier?: number;
-  route?: string;
-  fault?: string;
-  proposed_owner?: string;
-  confidence?: number;
-  is_grievance?: number;
-  grievance_id?: string;
-  // social-intake + tracking
-  post_url?: string;
-  author_followers?: number;
-  topic_label?: string;
-  summary?: string;
-  cluster_id?: string;
-  posted_at?: string;
-  likes?: number;
-  comments?: number;
-  shares?: number;
-  views?: number;
-  engagement_total?: number;
-  last_engagement_at?: string;
-  velocity?: number;
-  attention?: number;
-  virality?: number;
-  trending?: number;
-  priority?: number;
-  resolved?: number;
-  created_at?: string;
-  updated_at?: string;
-}
-
-export interface TraceEvent {
-  rowid: number;
-  event_id: string;
-  case_id: string;
-  ts: string;
-  node: string;
-  phase: string;
-  kind: string;
-  summary: string;
-  data: Record<string, any>;
-  evidence_ids: string[];
-  iter: number;
-  model?: string;
-}
-
-export interface Evidence {
-  evidence_id: string;
-  source_system: string;
-  field: string;
-  value: string;
-  fetched_at: string;
-}
-
-export interface CausalClaim {
-  statement: string;
-  cites: string[];
-  sop_step?: string | null;
-}
-
-export interface Verdict {
-  case_id: string;
-  root_cause: string;
-  causal_chain: CausalClaim[];
-  fault: string;
-  proposed_owner: string;
-  confidence: number;
-  status: string;
-  is_grievance: boolean;
-  draft_reply: string;
-}
-
-export interface ConfidenceComponents {
-  composite: number;
-  sop_adherence_certainty: number;
-  evidence_completeness: number;
-  identity_certainty: number;
-  llm_self_confidence: number;
-}
-
-export interface Attachment {
-  kind: string;
-  url: string;
-  caption: string;
-}
-
-export interface SocialComment {
-  author: string;
-  text: string;
-  likes: number;
-}
-
-export interface Post {
-  case_id: string;
-  post_url?: string;
-  platform?: string;
-  author_handle?: string;
-  author_name?: string;
-  author_followers?: number;
-  content?: string;
-  attachments: Attachment[];
-  top_comments: SocialComment[];
-  topic_label?: string;
-  topic_keywords: string[];
-  summary?: string;
-  posted_at?: string;
-}
-
-export interface Snapshot {
-  id: number;
-  case_id: string;
-  captured_at: string;
-  likes: number;
-  comments: number;
-  shares: number;
-  views: number;
-  total: number;
-}
-
-export interface Cluster {
-  cluster_id: string;
-  label?: string;
-  signature?: string;
-  origin_case_id?: string;
-  size: number;
-  total_engagement: number;
-  velocity: number;
-  virality: number;
-  priority: number;
-  status: string;
-  created_at?: string;
-  updated_at?: string;
+  id: string; channel: Channel; author_handle: string; author_name?: string | null;
+  content: string; created_at: string;
+  category?: Category | null; outcome?: Outcome | null;
+  priority_score?: number | null; priority_band?: string | null;
+  insurer?: string | null; product?: string | null;
+  identified?: boolean | null; has_rca: boolean;
 }
 
 export interface CaseDetail {
-  case: CaseRow;
-  events: TraceEvent[];
-  post?: Post;
-  snapshots: Snapshot[];
-  cluster?: Cluster;
-  cluster_size?: number;
-  verdict?: Verdict;
-  evidence: Evidence[];
-  identity?: any;
-  adherence?: any;
-  confidence?: ConfidenceComponents;
-  tripwire?: { escalate: boolean; reasons: string[] };
-  feasibility?: { in_policy: boolean | null; rationale: string; fault_hint?: string };
-  draft?: string;
-  paused?: boolean;
+  entry: Entry; priority_score?: number | null; priority_band?: string | null;
+  classification?: Classification | null; reply?: Reply | null; extraction?: Extraction | null;
+  resolution?: IdentityResolution | null; rca?: RcaAnalysis | null; trace?: RunTrace | null;
 }
 
-export interface Summary {
-  total_cases: number;
-  workable: number;
-  active: number;
-  awaiting: number;
-  by_status: Record<string, number>;
-  by_route: Record<string, number>;
-  by_fault: Record<string, number>;
-  grievances: number;
-  trending: number;
-  high_priority: number;
-  total_engagement: number;
-  clusters: number;
-  reposted_trends: number;
-  auto_post_rate: number;
-  escalate_rate: number;
-}
-
-export interface InterruptPacket {
-  kind?: string; // "identifier_request" | (hitl packet has no kind)
-  requested?: string; // second-factor kind: registered_phone | policy_last4 | dob
-  candidates?: string[];
-  channel?: string;
-  outreach_draft?: string;
-  [k: string]: unknown;
-}
-
-export interface ReviewState {
-  case_id: string;
-  paused: boolean;
-  packet: InterruptPacket | null;
-  values: any;
-}
-
-export interface ReviewRow {
-  case_id: string;
-  ticket: number;
-  platform: string;
-  post_url: string;
-  author: string;
-  content: string;
-  human_workable: boolean;
-  human_label: string;
-  human_sentiment: string;
-  ours_workable: boolean;
-  ours_status: string;
-  product?: string;
-  issue_type?: string;
-  sub_issue_type?: string;
-  severity?: number;
-  ours_sentiment?: string;
-  priority?: number;
-  dismissal_reason?: string;
-  agree: boolean;
-}
-
-export interface ReviewStats {
+export interface AnalyticsSummary {
   total: number;
-  agree: number;
-  agree_pct: number;
-  confusion: { tp: number; fn: number; fp: number; tn: number };
-  human_workable: number;
-  ours_workable: number;
-  issue_mix: Record<string, number>;
+  by_category: Record<string, number>; by_outcome: Record<string, number>;
+  by_channel: Record<string, number>; by_band: Record<string, number>;
+  by_product: Record<string, number>; by_insurer: Record<string, number>;
+  reply_rate: number; identified_rate: number; rca_count: number; critical: number;
 }
 
-export interface NewComplaint {
-  post_url: string;
-  platform: string;
-  author_handle: string;
-  author_name: string;
-  author_followers?: number;
-  content: string;
-  posted_at?: string;
-  attachments: Attachment[];
-  engagement: { likes: number; comments: number; shares: number; views: number };
+export interface TimeseriesPoint { day: string; total: number; by_category: Record<string, number>; }
+
+// ── Source connector (scrape / lookup / reply) ──────────────────────────────
+export interface ConnectorService { name: string; url: string; reachable: boolean; detail?: string; }
+
+export interface ScrapeOutcome {
+  entry_id?: string | null; author?: string | null; channel?: Channel | string | null;
+  category?: Category | null; outcome?: Outcome | null; url?: string | null;
+  duplicate?: boolean; error?: string | null;
 }
+export interface ScrapeRun {
+  run_id: string; status: "running" | "done" | "error"; source: string;
+  collected: number; ingested: number; outcomes: ScrapeOutcome[];
+  error?: string | null; started_at: string; finished_at?: string | null;
+}
+export interface LookupResult { platform?: string | null; post_url: string; likes?: number | null; comments?: number | null; }
+export interface ReplyResult { platform?: string | null; post_url: string; message?: string | null; status: string; }

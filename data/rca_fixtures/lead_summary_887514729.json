@@ -1,0 +1,28 @@
+{
+  "response": [
+    {
+      "call_data_id": 3600112025,
+      "parameters": {
+        "PURPOSE": "Add a baby to the existing Star Health policy.",
+        "CONCLUSION": "Agent will check with the insurer and update after three days.",
+        "SHORT_SUMMARY": "[Baby Addition]: customer submitted the form weeks ago; multiple follow-ups; an earlier ticket was auto-closed due to no response; agent re-raised the request with the insurer.",
+        "AGENT_TODO": "Check with insurer; update customer after 3 days.",
+        "CUSTOMER_TODO": "Send birth certificate via WhatsApp."
+      },
+      "call_date": "2026-05-29T12:25:47",
+      "talktime": 1429
+    },
+    {
+      "call_data_id": 3611997598,
+      "parameters": {
+        "PURPOSE": "Pending payment for the baby addition.",
+        "CONCLUSION": "INR 603 deducted; will forward to insurer and share endorsement letter.",
+        "SHORT_SUMMARY": "[Payment]: amount 603 deducted; baby not yet added pending payment forward to insurer."
+      },
+      "call_date": "2026-06-03T11:46:44",
+      "talktime": 145
+    }
+  ],
+  "status_code": 200,
+  "message": "success"
+}

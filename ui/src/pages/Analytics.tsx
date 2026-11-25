@@ -1,131 +1,198 @@
-import {
-  Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart,
-  ResponsiveContainer, Tooltip, XAxis, YAxis,
-} from "recharts";
-import {
-  useChannels, useDismissals, useIssues, useOwners, usePriorityDist, useSummary,
-} from "../api/client";
-import { MetricCard, fmtNum } from "../components/ui";
+import { useMemo, useState } from "react";
+import { motion } from "framer-motion";
+import { BarChart3, Building2, GitBranch, MapPin, ShieldAlert, Smile } from "lucide-react";
+import { useCases, useSummary, useTimeseries } from "@/api/client";
+import { PageHeader, SectionCard, EmptyState } from "@/components/common";
+import { StatCard, MiniStat } from "@/components/stat";
+import { BarList } from "@/components/bars";
+import { Donut, FunnelSteps, Heatmap, RadialGauge, TrendArea } from "@/components/viz";
+import { DataBadge, bandTone, catTone, type Tone } from "@/components/badges";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { sum, weekOverWeek } from "@/lib/stats";
+import { sentimentTrend, geoDistribution } from "@/mock";
 
-const TIP = { contentStyle: { background: "#141926", border: "1px solid #252d42", borderRadius: 12, color: "#e2e8f0", fontSize: 12 } };
-const ROUTE_COLORS: Record<string, string> = { auto_post: "#34d399", escalate: "#fb7185", re_investigate: "#fbbf24" };
-const BAND_COLORS: Record<string, string> = { Critical: "#fb7185", High: "#fb923c", Medium: "#fbbf24", Low: "#38bdf8", Minimal: "#64748b" };
-
-function Card({ title, children, empty }: { title: string; children: React.ReactNode; empty?: boolean }) {
-  return (
-    <div className="card p-5">
-      <h3 className="mb-3 text-sm font-bold text-slate-100">{title}</h3>
-      {empty ? <p className="text-sm text-slate-500">No data yet.</p> : children}
-    </div>
-  );
-}
+const pctFmt = (n: number) => `${Math.round(n * 100)}%`;
+const CYCLE: Tone[] = ["brand", "info", "good", "warn", "bad", "muted"];
+const BANDS = ["CRITICAL", "HIGH", "MEDIUM", "LOW"];
+const CHAN_TONE: Record<string, Tone> = { email: "info", linkedin: "brand", x: "muted" };
+const VOL_SERIES = [
+  { key: "complaint", label: "Complaints", tone: "bad" as Tone },
+  { key: "query", label: "Queries", tone: "info" as Tone },
+  { key: "appreciation", label: "Appreciation", tone: "good" as Tone },
+  { key: "other", label: "Other", tone: "muted" as Tone },
+];
+const SENT_SERIES = [
+  { key: "positive", label: "Positive", tone: "good" as Tone },
+  { key: "neutral", label: "Neutral", tone: "muted" as Tone },
+  { key: "negative", label: "Negative", tone: "bad" as Tone },
+];
 
 export default function Analytics() {
-  const { data: sum } = useSummary();
-  const { data: ch } = useChannels();
-  const { data: dis } = useDismissals();
-  const { data: own } = useOwners();
-  const { data: pr } = usePriorityDist();
-  const { data: iss } = useIssues();
+  const [days, setDays] = useState("30");
+  const n = Number(days);
+  const summary = useSummary();
+  const ts = useTimeseries(n);
+  const top = useCases({ sort: "priority", limit: 200 });
+  const s = summary.data;
+  const points = ts.data ?? [];
 
-  const routeData = Object.entries(sum?.by_route ?? {}).map(([name, value]) => ({ name: name.replace(/_/g, " "), key: name, value }));
-  const channelData = (ch?.channels ?? []).map((c) => ({ source: c.source, workable: c.workable, noise: c.total - c.workable }));
-  const dismissData = Object.entries(dis?.dismissals ?? {}).map(([name, value]) => ({ name: name?.replace(/_/g, " "), value }));
-  const ownerData = Object.entries(own?.owners ?? {}).map(([name, value]) => ({ name, value }));
-  const prData = pr?.distribution ?? [];
-  const issueData = Object.entries(iss?.issues ?? {}).map(([name, value]) => ({ name: name.replace(/_/g, " "), value }));
+  const vol = points.map((p) => {
+    const row: Record<string, number | string> = { day: p.day.slice(5), complaint: 0, query: 0, appreciation: 0, other: 0 };
+    for (const [k, v] of Object.entries(p.by_category)) {
+      if (k === "COMPLAINT") row.complaint = v;
+      else if (k === "QUERY") row.query = v;
+      else if (k === "APPRECIATION") row.appreciation = v;
+      else row.other = (row.other as number) + v;
+    }
+    return row;
+  });
+  const totals = points.map((p) => p.total);
+  const wow = weekOverWeek(totals);
+  const peak = Math.max(0, ...totals);
+  const avgDay = totals.length ? Math.round(sum(totals) / totals.length) : 0;
+
+  const sent = useMemo(() => sentimentTrend(n), [n]);
+  const sentTotals = sent.reduce((a, d) => ({ positive: a.positive + d.positive, neutral: a.neutral + d.neutral, negative: a.negative + d.negative }), { positive: 0, neutral: 0, negative: 0 });
+  const geo = useMemo(() => geoDistribution(), []);
+
+  const heatmap = useMemo(() => {
+    const rows = top.data ?? [];
+    const cats = Array.from(new Set(rows.map((r) => r.category).filter(Boolean))) as string[];
+    return { cats, matrix: cats.map((c) => BANDS.map((b) => rows.filter((r) => r.category === c && r.priority_band === b).length)) };
+  }, [top.data]);
+
+  if (summary.isLoading) return <PageHeader title="Analytics" subtitle="Loading…" />;
+  if (!s) return <EmptyState>No data yet.</EmptyState>;
+
+  const catBars = Object.entries(s.by_category).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k.toLowerCase(), value: v, tone: catTone(k) }));
+  const outcomeBars = Object.entries(s.by_outcome).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k.replace(/_/g, " "), value: v }));
+  const bandBars = BANDS.filter((b) => s.by_band[b] != null).map((b) => ({ label: b, value: s.by_band[b], tone: bandTone(b) }));
+  const insurerBars = Object.entries(s.by_insurer).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => ({ label: k, value: v }));
+  const productDonut = Object.entries(s.by_product).map(([k, v], i) => ({ name: k, value: v, tone: CYCLE[i % CYCLE.length] }));
+  const channelDonut = Object.entries(s.by_channel).map(([k, v]) => ({ name: k, value: v, tone: CHAN_TONE[k] ?? "muted" }));
+  const geoBars = geo.map((g) => ({ label: g.region, value: g.value }));
+  const funnel = [
+    { label: "Ingested", value: s.total, tone: "info" as Tone },
+    { label: "Classified", value: sum(Object.values(s.by_category)), tone: "brand" as Tone },
+    { label: "Routed to resolution", value: (s.by_category.COMPLAINT ?? 0) + (s.by_category.QUERY ?? 0) + (s.by_category.OTHER ?? 0), tone: "info" as Tone },
+    { label: "Identified", value: Math.round(s.identified_rate * ((s.by_category.COMPLAINT ?? 0) + (s.by_category.QUERY ?? 0) + (s.by_category.OTHER ?? 0))), tone: "warn" as Tone },
+    { label: "RCA complete", value: s.rca_count, tone: "good" as Tone },
+  ];
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-xl font-bold text-slate-100">Analytics</h1>
-        <p className="text-sm text-slate-500">Live view of the adjudication desk — computed entirely from tracked cases.</p>
-      </div>
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="space-y-5">
+      <PageHeader
+        title="Analytics"
+        subtitle="Trends & breakdowns across the escalation pipeline"
+        actions={
+          <Select value={days} onValueChange={setDays}>
+            <SelectTrigger className="h-9 w-[140px] text-sm"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="7">Last 7 days</SelectItem>
+              <SelectItem value="30">Last 30 days</SelectItem>
+              <SelectItem value="90">Last 90 days</SelectItem>
+            </SelectContent>
+          </Select>
+        }
+      />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <MetricCard label="Total cases" value={sum?.total_cases ?? 0} />
-        <MetricCard label="Workable" value={sum?.workable ?? 0} sub={`${sum?.active ?? 0} active`} accent="text-sky-300" />
-        <MetricCard label="Auto-post rate" value={`${Math.round((sum?.auto_post_rate ?? 0) * 100)}%`} accent="text-emerald-300" />
-        <MetricCard label="Escalate rate" value={`${Math.round((sum?.escalate_rate ?? 0) * 100)}%`} accent="text-rose-300" />
-        <MetricCard label="Grievances" value={sum?.grievances ?? 0} accent="text-fuchsia-300" />
-        <MetricCard label="Total reach" value={fmtNum(sum?.total_engagement)} />
+        <StatCard label="Total entries" value={s.total} tone="brand" spark={totals} delta={wow.delta} deltaLabel="WoW" />
+        <StatCard label="Reply rate" value={s.reply_rate} format={pctFmt} tone="good" />
+        <StatCard label="Identified" value={s.identified_rate} format={pctFmt} tone="info" />
+        <StatCard label="RCA completed" value={s.rca_count} tone="brand" />
+        <StatCard label="Critical / High" value={s.critical} tone="bad" />
+        <StatCard label="Avg / day" value={avgDay} tone="muted" sub={`peak ${peak}`} />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card title="Priority distribution (active worklist)" empty={prData.every((p) => p.count === 0)}>
-          <ResponsiveContainer width="100%" height={210}>
-            <BarChart data={prData} margin={{ left: -16 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#252d42" vertical={false} />
-              <XAxis dataKey="band" tick={{ fill: "#94a3b8", fontSize: 11 }} />
-              <YAxis tick={{ fill: "#94a3b8", fontSize: 12 }} allowDecimals={false} />
-              <Tooltip {...TIP} cursor={{ fill: "#1a2030" }} />
-              <Bar dataKey="count" radius={[4, 4, 0, 0]}>
-                {prData.map((p) => <Cell key={p.band} fill={BAND_COLORS[p.band] ?? "#64748b"} />)}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </Card>
+      <Tabs defaultValue="volume">
+        <TabsList className="flex-wrap">
+          <TabsTrigger value="volume">Volume &amp; trends</TabsTrigger>
+          <TabsTrigger value="risk">Risk &amp; priority</TabsTrigger>
+          <TabsTrigger value="insurers">Insurers &amp; products</TabsTrigger>
+          <TabsTrigger value="sentiment">Sentiment</TabsTrigger>
+          <TabsTrigger value="channels">Channels</TabsTrigger>
+        </TabsList>
 
-        <Card title="Routing mix" empty={routeData.length === 0}>
-          <ResponsiveContainer width="100%" height={210}>
-            <PieChart>
-              <Pie data={routeData} dataKey="value" nameKey="name" innerRadius={52} outerRadius={82} paddingAngle={3}>
-                {routeData.map((d) => <Cell key={d.key} fill={ROUTE_COLORS[d.key] ?? "#64748b"} />)}
-              </Pie>
-              <Tooltip {...TIP} />
-              <Legend wrapperStyle={{ fontSize: 12, color: "#94a3b8" }} />
-            </PieChart>
-          </ResponsiveContainer>
-        </Card>
+        <TabsContent value="volume" className="mt-4 space-y-5">
+          <SectionCard title="Inbound volume by category" tone="info" description={`Stacked daily volume · last ${n} days`} icon={<BarChart3 className="h-4 w-4" />}>
+            {vol.length ? <TrendArea data={vol} series={VOL_SERIES} stacked height={280} /> : <EmptyState>No volume.</EmptyState>}
+          </SectionCard>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <SectionCard title="By category" tone="brand" icon={<BarChart3 className="h-4 w-4" />}><BarList data={catBars} /></SectionCard>
+            <SectionCard title="By outcome" tone="info" icon={<BarChart3 className="h-4 w-4" />}><BarList data={outcomeBars} tone="info" /></SectionCard>
+          </div>
+          <SectionCard title="Pipeline funnel" tone="brand" description="Entry → classified → identified → RCA" icon={<GitBranch className="h-4 w-4" />}>
+            <FunnelSteps steps={funnel} />
+          </SectionCard>
+        </TabsContent>
 
-        <Card title="Platform mix · workable vs noise" empty={channelData.length === 0}>
-          <ResponsiveContainer width="100%" height={210}>
-            <BarChart data={channelData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#252d42" vertical={false} />
-              <XAxis dataKey="source" tick={{ fill: "#94a3b8", fontSize: 11 }} />
-              <YAxis tick={{ fill: "#94a3b8", fontSize: 12 }} allowDecimals={false} />
-              <Tooltip {...TIP} cursor={{ fill: "#1a2030" }} />
-              <Bar dataKey="workable" stackId="a" fill="#6366f1" />
-              <Bar dataKey="noise" stackId="a" fill="#334155" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </Card>
-      </div>
+        <TabsContent value="risk" className="mt-4 space-y-5">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+            <SectionCard title="Priority bands" tone="warn" icon={<ShieldAlert className="h-4 w-4" />}><BarList data={bandBars} /></SectionCard>
+            <SectionCard className="lg:col-span-2" title="Risk heatmap" tone="bad" description="Category × priority band" icon={<ShieldAlert className="h-4 w-4" />}>
+              {heatmap.cats.length ? <Heatmap rowLabels={heatmap.cats.map((c) => c.toLowerCase())} colLabels={BANDS} matrix={heatmap.matrix} tone="bad" /> : <EmptyState>No classified cases.</EmptyState>}
+            </SectionCard>
+          </div>
+        </TabsContent>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card title="Issue types (workable)" empty={issueData.length === 0}>
-          <ResponsiveContainer width="100%" height={Math.max(160, issueData.length * 40)}>
-            <BarChart data={issueData} layout="vertical" margin={{ left: 10 }}>
-              <XAxis type="number" tick={{ fill: "#94a3b8", fontSize: 12 }} allowDecimals={false} />
-              <YAxis type="category" dataKey="name" width={140} tick={{ fill: "#94a3b8", fontSize: 11 }} />
-              <Tooltip {...TIP} cursor={{ fill: "#1a2030" }} />
-              <Bar dataKey="value" fill="#38bdf8" radius={[0, 4, 4, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </Card>
+        <TabsContent value="insurers" className="mt-4 space-y-5">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+            <SectionCard className="lg:col-span-2" title="Top insurers" tone="warn" description="By mention volume" icon={<Building2 className="h-4 w-4" />}>
+              {insurerBars.length ? <BarList data={insurerBars} tone="warn" /> : <EmptyState>No extractions yet.</EmptyState>}
+            </SectionCard>
+            <SectionCard title="Product mix" tone="brand" icon={<BarChart3 className="h-4 w-4" />}>
+              {productDonut.length ? <Donut data={productDonut} /> : <EmptyState>No data.</EmptyState>}
+            </SectionCard>
+          </div>
+          <SectionCard title="Geographic distribution" tone="info" description="Mentions by region" icon={<MapPin className="h-4 w-4" />} action={<DataBadge />}>
+            <BarList data={geoBars} tone="info" />
+          </SectionCard>
+        </TabsContent>
 
-        <Card title="Root-cause owners" empty={ownerData.length === 0}>
-          <ResponsiveContainer width="100%" height={Math.max(160, ownerData.length * 40)}>
-            <BarChart data={ownerData} layout="vertical" margin={{ left: 10 }}>
-              <XAxis type="number" tick={{ fill: "#94a3b8", fontSize: 12 }} allowDecimals={false} />
-              <YAxis type="category" dataKey="name" width={160} tick={{ fill: "#94a3b8", fontSize: 11 }} />
-              <Tooltip {...TIP} cursor={{ fill: "#1a2030" }} />
-              <Bar dataKey="value" fill="#34d399" radius={[0, 4, 4, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </Card>
+        <TabsContent value="sentiment" className="mt-4 space-y-5">
+          <SectionCard title="Sentiment over time" tone="good" description={`Social mentions · last ${n} days`} icon={<Smile className="h-4 w-4" />} action={<DataBadge />}>
+            <TrendArea data={sent} series={SENT_SERIES} stacked height={260} />
+          </SectionCard>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+            <SectionCard title="Sentiment mix" tone="good" icon={<Smile className="h-4 w-4" />} action={<DataBadge />}>
+              <Donut
+                data={[
+                  { name: "Positive", value: sentTotals.positive, tone: "good" },
+                  { name: "Neutral", value: sentTotals.neutral, tone: "muted" },
+                  { name: "Negative", value: sentTotals.negative, tone: "bad" },
+                ]}
+                centerValue={pctFmt(sentTotals.positive / Math.max(1, sentTotals.positive + sentTotals.neutral + sentTotals.negative))}
+                centerLabel="positive"
+              />
+            </SectionCard>
+            <SectionCard className="md:col-span-2" title="Net sentiment" tone="info" description="Positive minus negative, per day" icon={<Smile className="h-4 w-4" />} action={<DataBadge />}>
+              <TrendArea data={sent.map((d) => ({ day: d.day, net: d.positive - d.negative }))} series={[{ key: "net", label: "Net", tone: "good" }]} height={220} />
+            </SectionCard>
+          </div>
+        </TabsContent>
 
-        <Card title="Why noise is dismissed" empty={dismissData.length === 0}>
-          <ResponsiveContainer width="100%" height={Math.max(160, dismissData.length * 40)}>
-            <BarChart data={dismissData} layout="vertical" margin={{ left: 10 }}>
-              <XAxis type="number" tick={{ fill: "#94a3b8", fontSize: 12 }} allowDecimals={false} />
-              <YAxis type="category" dataKey="name" width={150} tick={{ fill: "#94a3b8", fontSize: 11 }} />
-              <Tooltip {...TIP} cursor={{ fill: "#1a2030" }} />
-              <Bar dataKey="value" fill="#64748b" radius={[0, 4, 4, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </Card>
-      </div>
-    </div>
+        <TabsContent value="channels" className="mt-4 space-y-5">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+            <SectionCard title="Channel mix" tone="info" icon={<BarChart3 className="h-4 w-4" />}>
+              <Donut data={channelDonut} />
+            </SectionCard>
+            <SectionCard className="lg:col-span-2" title="Resolution rates" tone="brand" description="How the pipeline closes cases" icon={<BarChart3 className="h-4 w-4" />}>
+              <div className="flex flex-wrap items-center justify-around gap-4">
+                <RadialGauge value={s.reply_rate} label="Reply rate" tone="good" />
+                <RadialGauge value={s.identified_rate} label="Identified" tone="info" />
+                <RadialGauge value={s.total ? s.rca_count / s.total : 0} label="RCA coverage" tone="brand" />
+              </div>
+            </SectionCard>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {Object.entries(s.by_channel).map(([k, v]) => (
+              <MiniStat key={k} label={k} value={v} tone={CHAN_TONE[k] ?? "muted"} />
+            ))}
+          </div>
+        </TabsContent>
+      </Tabs>
+    </motion.div>
   );
 }

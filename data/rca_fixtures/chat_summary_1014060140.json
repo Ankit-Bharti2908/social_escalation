@@ -1,0 +1,15 @@
+{
+  "lead_id": 1014060140,
+  "chat_summary_history": [
+    {
+      "summary": "On 05 Jun 2026, the customer tried to connect for claims assistance on the Aditya Birla policy but could not reach the assigned advisor.",
+      "problem_area": "Unable to connect with the agent for claims assistance.",
+      "sentAt": "2026-06-05T20:39:16+05:30"
+    },
+    {
+      "summary": "On 10 Jun 2026, the customer requested a callback from the RM regarding the Activ One VYTL policy and claim/grievance submission.",
+      "problem_area": "Requested callback; claims and grievance queries.",
+      "sentAt": "2026-06-10T20:39:13+05:30"
+    }
+  ]
+}

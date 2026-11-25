@@ -1,0 +1,40 @@
+{
+  "Data": [
+    {
+      "TicketId": 35729118,
+      "LogType": "Ticket Details",
+      "FieldName": "RCA",
+      "NewValue": "Reason of Escalation (Customer Verbatim): Due to cashless claim rejection. Case Summary: customer intimated a cashless claim for Motor Neuropathy with Lumbar Radiculopathy; insured had hypertension for 3 years predating the ported policy, which was not disclosed in the port proposal form; claim repudiated on non-disclosure of a pre-existing condition; customer disputes, stating all medical info was disclosed at inception and requesting disclosure/underwriting records; escalated.",
+      "CreatedOnDt": "2026-06-10T11:40:32Z",
+      "CreatedByName": "Prince Kumar (BPW86968)"
+    },
+    {
+      "TicketId": 35729118,
+      "LogType": "Escalation",
+      "FieldName": "Escalation",
+      "NewValue": "IRDA",
+      "CreatedOnDt": "2026-06-09T16:00:33Z",
+      "CreatedByName": "System - Email"
+    },
+    {
+      "TicketId": 35729118,
+      "LogType": "Ticket Details",
+      "FieldName": "Sub Status",
+      "OldValue": "Customer Pendency",
+      "NewValue": "Insurer Pendency",
+      "CreatedOnDt": "2026-06-11T09:54:15Z",
+      "CreatedByName": "Prince Kumar (BPW86968)"
+    },
+    {
+      "TicketId": 35729118,
+      "LogType": "Ticket Details",
+      "FieldName": "Status",
+      "OldValue": "InProgress",
+      "NewValue": "Resolved",
+      "CreatedOnDt": "2026-06-16T10:31:22Z",
+      "CreatedByName": "Prince Kumar (BPW86968)"
+    }
+  ],
+  "Message": "",
+  "ErrorCode": 0
+}

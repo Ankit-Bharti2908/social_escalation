@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escalation Agent · Solution Architecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Spline+Sans:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0D0D11; --bg2:#121218; --surf:#16161E; --surf2:#1C1C27; --line:#262630;
+    --txt:#ECECF2; --mut:#8B8B9A; --dim:#5C5C6B;
+    --coral:#FF6B5C; --teal:#2DD4BF; --purple:#A78BFA; --amber:#FBBF24; --green:#34D399;
+    --noise:#3C3C49;
+    --r:14px;
+    --mono:"Spline Sans Mono",ui-monospace,monospace;
+    --disp:"Bricolage Grotesque",system-ui,sans-serif;
+    --body:"Spline Sans",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:
+      radial-gradient(900px 500px at 88% -8%, rgba(167,139,250,.10), transparent 60%),
+      radial-gradient(800px 500px at -6% 8%, rgba(45,212,191,.07), transparent 55%),
+      var(--bg);
+    color:var(--txt);font-family:var(--body);line-height:1.5;
+    -webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1120px;margin:0 auto;padding:34px 22px 90px}
+  a{color:var(--teal);text-decoration:none}
+
+  /* header */
+  .eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--teal);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--teal);box-shadow:0 0 12px var(--teal)}
+  h1{font-family:var(--disp);font-weight:800;font-size:clamp(28px,5.4vw,48px);line-height:1.03;margin:14px 0 8px;letter-spacing:-.02em}
+  h1 em{font-style:normal;color:var(--coral)}
+  .sub{color:var(--mut);max-width:760px;font-size:15.5px}
+  .sub b{color:var(--txt);font-weight:600}
+
+  /* tabs */
+  nav.tabs{position:sticky;top:0;z-index:20;display:flex;gap:6px;margin:26px 0 24px;padding:8px;
+    background:rgba(13,13,17,.82);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:var(--r);overflow-x:auto}
+  nav.tabs button{flex:1 0 auto;white-space:nowrap;border:0;background:transparent;color:var(--mut);
+    font-family:var(--body);font-weight:600;font-size:13.5px;padding:10px 14px;border-radius:9px;cursor:pointer;transition:.18s;display:flex;align-items:center;gap:8px}
+  nav.tabs button .ix{font-family:var(--mono);font-size:11px;color:var(--dim)}
+  nav.tabs button:hover{color:var(--txt);background:var(--surf)}
+  nav.tabs button.on{background:var(--surf2);color:var(--txt);box-shadow:inset 0 0 0 1px var(--line)}
+  nav.tabs button.on .ix{color:var(--coral)}
+
+  .page{display:none;animation:fade .4s ease both}
+  .page.on{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  .card{background:linear-gradient(180deg,var(--surf),var(--bg2));border:1px solid var(--line);border-radius:var(--r);padding:20px}
+  .card + .card{margin-top:16px}
+  .ctitle{font-family:var(--disp);font-weight:600;font-size:18px;margin:0 0 3px;letter-spacing:-.01em;display:flex;align-items:center;gap:9px}
+  .ctitle .n{font-family:var(--mono);font-size:11px;color:var(--coral);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
+  .cnote{color:var(--mut);font-size:13px;margin:0 0 16px}
+  .grid{display:grid;gap:16px}
+  @media(min-width:820px){.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}}
+
+  /* KPI */
+  .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:20px}
+  @media(min-width:680px){.kpis{grid-template-columns:repeat(4,1fr)}}
+  .kpi{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);padding:16px;position:relative;overflow:hidden}
+  .kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent,var(--teal))}
+  .kpi .v{font-family:var(--disp);font-weight:800;font-size:26px;letter-spacing:-.02em;line-height:1}
+  .kpi .l{color:var(--mut);font-size:12px;margin-top:7px}
+  .kpi .s{font-family:var(--mono);font-size:10.5px;color:var(--dim);margin-top:4px}
+
+  .lead{font-size:15.5px;color:#d6d6df;margin:0 0 4px}
+  .lead b{color:var(--txt)}
+
+  /* failure / feature cards */
+  .fcard{background:var(--surf);border:1px solid var(--line);border-left:2px solid var(--accent,var(--coral));border-radius:0 12px 12px 0;padding:15px 16px}
+  .fcard h4{font-family:var(--disp);font-weight:600;font-size:15px;margin:0 0 6px;color:var(--txt)}
+  .fcard p{margin:0;font-size:13px;color:#cfcfda}
+  .fcard .tag{font-family:var(--mono);font-size:10.5px;color:var(--accent,var(--coral));text-transform:uppercase;letter-spacing:.08em}
+
+  ul.tick{margin:0;padding-left:0;list-style:none}
+  ul.tick li{font-size:13.5px;color:#cfcfda;margin-bottom:9px;padding-left:24px;position:relative}
+  ul.tick li::before{content:"→";position:absolute;left:0;color:var(--teal);font-family:var(--mono)}
+  ul.tick li b{color:var(--txt)}
+  ul.tick.warn li::before{content:"!";color:var(--amber);font-weight:700}
+
+  /* pipeline flow diagram */
+  .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin-top:6px}
+  .node{flex:1 1 120px;min-width:118px;background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:11px 12px;position:relative}
+  .node .nm{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent,var(--teal))}
+  .node .ti{font-weight:600;font-size:13px;margin-top:3px}
+  .node .ds{font-size:11.5px;color:var(--mut);margin-top:3px;line-height:1.35}
+  .arrow{align-self:center;color:var(--dim);font-family:var(--mono);font-size:16px;flex:0 0 auto}
+  .branchgrid{display:grid;gap:8px;margin-top:8px}
+  @media(min-width:760px){.branchgrid{grid-template-columns:repeat(3,1fr)}}
+
+  /* layer stack */
+  .layer{display:grid;grid-template-columns:150px 1fr;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:10px}
+  .layer .lhead{background:var(--surf2);padding:13px 14px;display:flex;flex-direction:column;justify-content:center;border-right:1px solid var(--line)}
+  .layer .lhead .lt{font-family:var(--disp);font-weight:600;font-size:14px}
+  .layer .lhead .lx{font-family:var(--mono);font-size:10px;color:var(--accent,var(--teal));text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
+  .layer .lbody{padding:11px 12px;display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+  .chip{font-size:12px;background:var(--surf);border:1px solid var(--line);border-radius:20px;padding:5px 11px;color:#d6d6df}
+  .chip b{color:var(--txt);font-weight:600}
+  @media(max-width:560px){.layer{grid-template-columns:1fr}.layer .lhead{border-right:0;border-bottom:1px solid var(--line)}}
+
+  /* MCP diagram */
+  .mcp{display:grid;gap:14px;align-items:center;margin-top:4px}
+  @media(min-width:760px){.mcp{grid-template-columns:200px 60px 1fr}}
+  .mcp-core{background:linear-gradient(180deg,rgba(255,107,92,.10),transparent),var(--surf);border:1px solid rgba(255,107,92,.4);border-radius:12px;padding:15px}
+  .mcp-core .t{font-family:var(--disp);font-weight:700;font-size:15px;color:var(--coral)}
+  .mcp-core .d{font-size:12px;color:var(--mut);margin-top:5px}
+  .mcp-mid{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--dim)}
+  .mcp-mid .bus{font-family:var(--mono);font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--purple);writing-mode:horizontal-tb;text-align:center}
+  .mcp-servers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .srv{background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:10px 11px}
+  .srv .st{font-weight:600;font-size:13px;display:flex;align-items:center;gap:7px}
+  .srv .st i{width:7px;height:7px;border-radius:50%;background:var(--purple)}
+  .srv .sl{font-family:var(--mono);font-size:10.5px;color:var(--mut);margin-top:4px}
+
+  /* feedback loop */
+  .loop{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin-top:4px}
+  .lstep{flex:1 1 150px;min-width:140px;background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+  .lstep .ln{font-family:var(--mono);font-size:10px;color:var(--purple)}
+  .lstep .lt2{font-weight:600;font-size:13px;margin-top:3px}
+  .lstep .ld{font-size:11.5px;color:var(--mut);margin-top:3px}
+
+  /* eval table */
+  .etab{width:100%;border-collapse:collapse;font-size:13px}
+  .etab th,.etab td{text-align:left;padding:10px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  .etab th{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);font-weight:500}
+  .etab td b{color:var(--txt)}
+  .etab td .agent{font-weight:600;color:var(--txt)}
+  .etab .metric{font-family:var(--mono);font-size:11.5px;color:var(--teal)}
+  .etab tr:last-child td{border-bottom:0}
+
+  /* impact */
+  .imp{display:grid;grid-template-columns:1fr;gap:10px}
+  .irow{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center;background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:13px 14px}
+  .irow .from{font-size:12.5px;color:var(--mut)}
+  .irow .from b{color:var(--coral);font-weight:600}
+  .irow .to{font-size:13.5px;color:#e7e7ee}
+  .irow .to b{color:var(--green);font-weight:600}
+  @media(max-width:620px){.irow{grid-template-columns:1fr;gap:6px}}
+
+  .callout{border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;background:linear-gradient(180deg,rgba(167,139,250,.06),transparent),var(--surf)}
+  .callout h4{font-family:var(--disp);font-weight:600;font-size:15px;margin:0 0 10px;color:var(--purple);display:flex;align-items:center;gap:8px}
+  .callout.tealc h4{color:var(--teal)}
+  .callout.warn h4{color:var(--amber)}
+
+  /* roadmap */
+  .road{display:grid;gap:10px}
+  @media(min-width:760px){.road{grid-template-columns:repeat(4,1fr)}}
+  .phase{background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:13px;border-top:2px solid var(--accent,var(--teal))}
+  .phase .pp{font-family:var(--mono);font-size:10px;color:var(--accent,var(--teal));text-transform:uppercase;letter-spacing:.08em}
+  .phase .pt{font-weight:600;font-size:13.5px;margin:4px 0 6px}
+  .phase ul{margin:0;padding-left:15px}
+  .phase li{font-size:11.5px;color:var(--mut);margin-bottom:4px}
+
+  .slidebox{margin-top:14px;border:1px dashed var(--line);border-radius:10px;padding:13px 15px;background:rgba(45,212,191,.04)}
+  .slidebox .sl{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--teal);margin-bottom:8px}
+  .slidebox ul{margin:0;padding-left:16px}
+  .slidebox li{font-size:12.5px;color:#d6d6df;margin-bottom:5px}
+  .slidebox li b{color:var(--txt)}
+
+  .sech{font-family:var(--disp);font-weight:800;font-size:22px;letter-spacing:-.01em;margin:6px 0 14px;display:flex;align-items:baseline;gap:10px}
+  .sech .sx{font-family:var(--mono);font-size:12px;color:var(--coral)}
+
+  .foot{margin-top:30px;padding-top:18px;border-top:1px solid var(--line);color:var(--dim);font-family:var(--mono);font-size:11px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  .note{font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:10px}
+  code{font-family:var(--mono);font-size:12px;background:var(--bg2);border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--amber)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow"><span class="dot"></span> Real-time Escalation Agent · Solution Architecture · v2</div>
+  <h1>The stack <em>acknowledges</em> 20,476 mentions.<br>We built one that <em>adjudicates</em> the 731 that matter.</h1>
+  <p class="sub">An agentic ORM-escalation system that finds the real complaints in a noisy social feed, names a <b>cited, SOP-grounded root cause and an owner</b>, drafts the reply, and tracks public attention until the case is resolved — with a human in the loop on every public action.</p>
+
+  <div class="kpis">
+    <div class="kpi" style="--accent:var(--noise)"><div class="v">20,476</div><div class="l">Mentions / 15 days</div><div class="s">10 channels · ~1,365/day</div></div>
+    <div class="kpi" style="--accent:var(--coral)"><div class="v">731</div><div class="l">Real complaints (3.6%)</div><div class="s">the only slice that needs reasoning</div></div>
+    <div class="kpi" style="--accent:var(--amber)"><div class="v">171 h</div><div class="l">P90 close · real complaint</div><div class="s">7+ days · worst ~15 days</div></div>
+    <div class="kpi" style="--accent:var(--teal)"><div class="v">4</div><div class="l">People closing all of it</div><div class="s">~1,325 closes/day</div></div>
+  </div>
+
+  <nav class="tabs" id="tabs">
+    <button class="on" data-p="problem"><span class="ix">01</span> Problem &amp; Solution</button>
+    <button data-p="arch"><span class="ix">02</span> Solution Architecture</button>
+    <button data-p="impact"><span class="ix">03</span> Evaluation, Learning &amp; Impact</button>
+  </nav>
+
+  <!-- ============================ PAGE 01 ============================ -->
+  <section class="page on" data-page="problem">
+
+    <div class="sech"><span class="sx">01</span> Problem statement — the process we're improving</div>
+
+    <div class="grid g2">
+      <div class="card">
+        <div class="ctitle"><span class="n">AS-IS</span> How ORM is handled today</div>
+        <p class="cnote">Baseline from 15 days of live social data (01–15 Jun 2026), 10 channels, 118 fields.</p>
+        <ul class="tick">
+          <li>A platform classifier tags the feed; a <b>4-person team</b> works the queue manually, closing ~1,325 items/day.</li>
+          <li>Effort is spent on <b>acknowledgement</b> — first reply in 11 min (median) — but real resolution happens off-platform, invisibly.</li>
+          <li>Most "replies" are <b>deflection</b>: 39% "thanks for the rating", 12% "please email us", and <b>12% of workable items get no reply at all</b>.</li>
+          <li>Severity is blank, identity keys are ~0–3% populated, and 75% of workable items carry no product tag — there's <b>nothing to prioritise or join on</b>.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="ctitle"><span class="n">SIGNAL</span> Volume is noise; signal is tiny</div>
+        <p class="cnote">The volume collapses fast — and the loudest channels are the emptiest.</p>
+        <ul class="tick">
+          <li><b>91.8% is noise</b> — emoji, praise, spam, news mentions. Must be suppressed before any model spend.</li>
+          <li>Only <b>8.2% (1,680)</b> is workable; just <b>3.6% (731)</b> are negative complaints needing real root-cause work.</li>
+          <li><b>Channel inversion:</b> Facebook is 44% of volume at 1.3% workable; app stores are 90–95% workable. Volume-based staffing puts analysts on the wrong feed.</li>
+          <li><b>Twitter is the hotspot</b> — 50% of negative complaints, public, tagging insurers &amp; leadership. Highest reputational risk.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="sech" style="margin-top:26px"><span class="sx">·</span> The five structural failures that justify AI</div>
+    <div class="grid g2">
+      <div class="fcard" style="--accent:var(--noise)"><span class="tag">Throughput</span><h4>92% noise drowns the queue</h4><p>A deterministic triage spine must kill emoji/spam/news before anything expensive runs — keyword rules can route, they can't reason.</p></div>
+      <div class="fcard" style="--accent:var(--purple)"><span class="tag">Allocation</span><h4>Volume ≠ signal</h4><p>Triage must be intelligent, not proportional — down-weight high-volume/low-yield channels, surface app reviews &amp; Twitter where complaint density is highest.</p></div>
+      <div class="fcard" style="--accent:var(--coral)"><span class="tag">Reasoning</span><h4>The adjudication gap</h4><p>731 mixed structured+unstructured complaints need a cross-system join — policy → claim → workshop/insurer comms → SOP timeline — to assign fault. No rule-set adjudicates <em>who broke the SOP</em>.</p></div>
+      <div class="fcard" style="--accent:var(--amber)"><span class="tag">Resolution</span><h4>Broken TAT &amp; deflection</h4><p>P90 close on real complaints is 171 h (7+ days), worst ~15 days; the social layer redirects to email instead of resolving. The acknowledgement layer isn't the resolution layer.</p></div>
+      <div class="fcard" style="--accent:var(--teal)"><span class="tag">Blind spots</span><h4>No severity, no keys, no real-time</h4><p>Severity empty, identity keys ~0–3% populated. The Jun 13 incident (3× negative spike) was found in the next-day report, not in minutes.</p></div>
+      <div class="fcard" style="--accent:var(--green)"><span class="tag">The opportunity</span><h4>One narrow slice earns it</h4><p>Get the 3.6% right — cited root cause, named owner, drafted reply, tracked to closure — and the whole escalation curve bends down.</p></div>
+    </div>
+
+    <div class="sech" style="margin-top:26px"><span class="sx">·</span> The AI innovation / solution</div>
+    <div class="card">
+      <div class="ctitle">A bounded-autonomy, grounded adjudication agent</div>
+      <p class="lead">Not a chatbot and not a summariser — an <b>agent that investigates</b>. It pulls the customer's real history (calls, emails, chat, insurer comments, tickets) on its own, reasons against the SOP, and writes a formal RCA where <b>every gap carries a ground-truth citation</b>.</p>
+      <div class="grid g3" style="margin-top:14px">
+        <div class="fcard" style="--accent:var(--teal)"><h4>Deterministic spine</h4><p>Idempotent dedup + classifier kill the 92% noise; identity is matched in code, not guessed. Cheap, fast, auditable.</p></div>
+        <div class="fcard" style="--accent:var(--coral)"><h4>Autonomous RCA</h4><p>A tool-calling LLM loop decides which sources to fetch — no fixed script — then synthesises a structured root cause + owner.</p></div>
+        <div class="fcard" style="--accent:var(--purple)"><h4>Grounded, never freewheeling</h4><p>The model narrates and critiques; it never <em>decides</em> a breach. A critic drops any gap not cited to fetched evidence — no hallucinated faults.</p></div>
+        <div class="fcard" style="--accent:var(--amber)"><h4>Bounded autonomy (HITL)</h4><p>Nothing posts publicly without a one-click operator confirm. The agent drafts; a human ships.</p></div>
+        <div class="fcard" style="--accent:var(--green)"><h4>Real-time &amp; tracked</h4><p>Every inbound is triaged on arrival; engagement is snapshotted so virality/incidents surface in minutes, not next-day.</p></div>
+        <div class="fcard" style="--accent:var(--teal)"><h4>Self-measuring</h4><p>Every agent's accuracy is scored, and operator edits feed a closed improvement loop (page 03).</p></div>
+      </div>
+      <div class="slidebox">
+        <div class="sl">Slide-ready — the one line for the room</div>
+        <ul>
+          <li>The incumbent stack <b>summarises and redirects</b> 20,476 mentions with four people.</li>
+          <li>We <b>adjudicate</b> the 731 that matter — a cited root cause and an owner against SOPs — so escalations trend <b>down</b> instead of being re-acknowledged across channels.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ PAGE 02 ============================ -->
+  <section class="page" data-page="arch">
+
+    <div class="sech"><span class="sx">02</span> Solution architecture</div>
+
+    <div class="card">
+      <div class="ctitle"><span class="n">FLOW</span> End-to-end pipeline (orchestrated, traced, prioritised)</div>
+      <p class="cnote">One inbound mention runs through an orchestrated graph. Every run records an audit trace and a 0–100 priority score. Volume collapses left-to-right; only identified complaints reach the RCA agent.</p>
+      <div class="flow">
+        <div class="node" style="--accent:var(--teal)"><div class="nm">Intake</div><div class="ti">Entry → Dedup</div><div class="ds">Normalize any channel; idempotent insert (never stored twice).</div></div>
+        <div class="arrow">→</div>
+        <div class="node" style="--accent:var(--purple)"><div class="nm">Triage</div><div class="ti">Classify</div><div class="ds">LLM labels: spam · complaint · appreciation · news · query · lead.</div></div>
+        <div class="arrow">→</div>
+        <div class="node" style="--accent:var(--coral)"><div class="nm">Route</div><div class="ti">Branch by intent</div><div class="ds">Noise dropped, praise auto-replied, complaints sent deeper.</div></div>
+      </div>
+      <div class="branchgrid">
+        <div class="node" style="--accent:var(--noise)"><div class="nm">spam / news</div><div class="ti">Drop</div><div class="ds">Suppressed — no spend. Outcome: <code>dropped</code>.</div></div>
+        <div class="node" style="--accent:var(--green)"><div class="nm">praise / lead</div><div class="ti">Respond</div><div class="ds">Personalised reply drafted. Outcome: <code>replied</code>.</div></div>
+        <div class="node" style="--accent:var(--coral)"><div class="nm">complaint / query</div><div class="ti">Extract → Resolve → RCA → Draft reply → Route to owner</div><div class="ds">Pull policy details, match identity, investigate, draft a public-safe acknowledgement, and hand the case + findings to the right BU owner. Outcome: <code>rca_complete</code>.</div></div>
+      </div>
+      <p class="note">Unresolved identity branches to <code>ask_details</code> (low confidence — ask the customer) or <code>needs_human</code> (ambiguous — queue for an operator with the candidate list attached).</p>
+    </div>
+
+    <div class="card">
+      <div class="ctitle"><span class="n">RCA</span> Inside the autonomous RCA agent</div>
+      <p class="cnote">A single tool-calling LLM agent — a deterministic seed, a bounded investigate loop, a synthesis step, and a code-level grounding critic. The model chooses what to fetch; the citations are built in code, not authored by the model.</p>
+      <div class="flow">
+        <div class="node" style="--accent:var(--teal)"><div class="nm">1 · Seed</div><div class="ti">Read open tickets</div><div class="ds">Derive issue / sub-issue / insurer to anchor the investigation.</div></div>
+        <div class="arrow">→</div>
+        <div class="node" style="--accent:var(--purple)"><div class="nm">2 · Investigate</div><div class="ti">Tool-calling loop</div><div class="ds">Fetch calls, emails, chat, insurer comments, ticket logs, SOP — bounded by <code>RCA_MAX_ITERS</code>.</div></div>
+        <div class="arrow">→</div>
+        <div class="node" style="--accent:var(--amber)"><div class="nm">3 · Write</div><div class="ti">Synthesise</div><div class="ds">Structured RCA: timeline · gaps · root cause · owner · actions. Cites fetched refs only.</div></div>
+        <div class="arrow">→</div>
+        <div class="node" style="--accent:var(--coral)"><div class="nm">4 · Ground</div><div class="ti">Critic</div><div class="ds">Drops any gap whose evidence wasn't fetched; attaches human-readable citations.</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ctitle"><span class="n">ROUTE</span> Routing agent — escalation goes to the right owner, automatically</div>
+      <p class="cnote">Once an RCA is grounded, the case never lands in a generic queue. A routing agent maps the complaint's product / issue / insurer to the <b>concerned point-of-contact for that Business Unit</b> and pushes the case + findings to them — so the fix happens where the gap is, with no manual triage.</p>
+      <div class="flow">
+        <div class="node" style="--accent:var(--coral)"><div class="nm">Input</div><div class="ti">Grounded RCA + owner</div><div class="ds">Root cause, gaps, action items, and the categorised owner (product / process / BD / comms).</div></div>
+        <div class="arrow">→</div>
+        <div class="node" style="--accent:var(--purple)"><div class="nm">Map</div><div class="ti">Product → BU POC</div><div class="ds">Health → Health POC, Motor / 2-Wheeler → Motor POC, Life / other → respective owner.</div></div>
+        <div class="arrow">→</div>
+        <div class="node" style="--accent:var(--teal)"><div class="nm">Notify</div><div class="ti">Deliver case + findings</div><div class="ds">The concerned person receives the full RCA, citations, and recommended actions for their BU.</div></div>
+      </div>
+      <div class="grid g3" style="margin-top:14px">
+        <div class="fcard" style="--accent:var(--purple)"><h4>Right person, every time</h4><p>Routing is driven by the resolved product &amp; issue — not by who happens to pick up the queue. Each BU only sees what it owns.</p></div>
+        <div class="fcard" style="--accent:var(--coral)"><h4>Findings travel with the case</h4><p>The owner gets the grounded root cause + cited evidence + action items — enough to act, not just a "please look into this".</p></div>
+        <div class="fcard" style="--accent:var(--teal)"><h4>Closes the accountability gap</h4><p>Escalations stop bouncing between teams; ownership is explicit and traceable from first mention to fix.</p></div>
+      </div>
+      <p class="note">In the build today this is the confirm-gated <b>Notify BU POC</b> action on the case page (product → Health / Motor / … owner); the routing agent generalises it to automatic owner assignment per BU.</p>
+    </div>
+
+    <div class="card">
+      <div class="ctitle"><span class="n">LAYERS</span> System decomposition</div>
+      <p class="cnote">Clean separation: deterministic where correctness matters, LLM where judgement matters, orchestration in between.</p>
+      <div class="layer" style="--accent:var(--teal)">
+        <div class="lhead"><div class="lx">Experience</div><div class="lt">Operator &amp; leadership UI</div></div>
+        <div class="lbody"><span class="chip"><b>Dashboard</b> · worklist + risk heatmap</span><span class="chip"><b>Case detail</b> · trace, RCA, one-click reply</span><span class="chip"><b>Analytics</b></span><span class="chip"><b>AI Agents</b> · performance</span><span class="chip">⌘K palette · alerts</span></div>
+      </div>
+      <div class="layer" style="--accent:var(--purple)">
+        <div class="lhead"><div class="lx">Orchestration</div><div class="lt">LangGraph pipeline</div></div>
+        <div class="lbody"><span class="chip">Stateful <b>graph</b> · conditional routing</span><span class="chip"><b>Priority</b> scoring (0–100 + band)</span><span class="chip"><b>Trace</b> capture (per-node audit)</span></div>
+      </div>
+      <div class="layer" style="--accent:var(--coral)">
+        <div class="lhead"><div class="lx">Agents</div><div class="lt">LLM + deterministic</div></div>
+        <div class="lbody"><span class="chip">Classifier</span><span class="chip">Responder</span><span class="chip">Extractor</span><span class="chip"><b>Identity resolver</b> (deterministic)</span><span class="chip"><b>RCA agent</b> (autonomous, grounded)</span><span class="chip"><b>Routing agent</b> → BU owner</span></div>
+      </div>
+      <div class="layer" style="--accent:var(--amber)">
+        <div class="lhead"><div class="lx">Resources</div><div class="lt">RCA evidence layer → MCP</div></div>
+        <div class="lbody"><span class="chip">Lead calls · emails · chat</span><span class="chip">Insurer comments</span><span class="chip">Tickets · ticket logs</span><span class="chip"><b>SOP / CRT Playbook</b></span><span class="chip">Booking reference data</span></div>
+      </div>
+      <div class="layer" style="--accent:var(--green)">
+        <div class="lhead"><div class="lx">Ingress</div><div class="lt">Channels &amp; connector</div></div>
+        <div class="lbody"><span class="chip">Email · LinkedIn · X intake</span><span class="chip">Idempotent dedup</span><span class="chip"><b>Source connector</b> · scrape → ingest → reply</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ctitle"><span class="n">MCP</span> The RCA resource layer — one interface, every BU, zero per-BU config <span style="font-family:var(--mono);font-size:10px;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:2px 7px;margin-left:auto">TARGET ARCHITECTURE</span></div>
+      <p class="cnote">Today the RCA agent reads sources through a direct internal data adapter. The productionising step for multi-BU scale is a <b>Model Context Protocol (MCP)</b> resource layer: every Business Unit exposes its own data &amp; SOPs behind one standard interface the agent discovers at runtime.</p>
+      <div class="mcp">
+        <div class="mcp-core">
+          <div class="t">RCA Agent</div>
+          <div class="d">One agent, unchanged. At runtime it <b>enumerates</b> the resources &amp; tools each MCP server advertises and calls them — it does not hard-code which BU owns what.</div>
+        </div>
+        <div class="mcp-mid"><div style="font-size:18px">⇄</div><div class="bus">MCP · auto-discovery</div><div style="font-size:18px">⇄</div></div>
+        <div class="mcp-servers">
+          <div class="srv"><div class="st"><i></i> Health BU server</div><div class="sl">claims · calls · SOP</div></div>
+          <div class="srv"><div class="st"><i></i> Motor BU server</div><div class="sl">workshop · insurer · SOP</div></div>
+          <div class="srv"><div class="st"><i></i> Life / Term server</div><div class="sl">policy · comms · SOP</div></div>
+          <div class="srv"><div class="st"><i></i> Shared services</div><div class="sl">tickets · ticket logs</div></div>
+        </div>
+      </div>
+      <div class="grid g3" style="margin-top:16px">
+        <div class="fcard" style="--accent:var(--coral)"><h4>Auto-discovery</h4><p>Onboarding a new BU = <b>register its MCP server</b>. The agent discovers its resources automatically — <b>no agent-code change, no per-BU branching, no new config</b>.</p></div>
+        <div class="fcard" style="--accent:var(--amber)"><h4>Easy maintenance</h4><p>Each BU owns and <b>versions</b> its own resources (endpoints, SOPs, credentials) behind a stable contract. Change a source in one place; every agent picks it up.</p></div>
+        <div class="fcard" style="--accent:var(--purple)"><h4>Governed access</h4><p>One credentialed, <b>least-privilege, auditable</b> boundary to internal PB systems — instead of N bespoke integrations scattered across the codebase.</p></div>
+      </div>
+      <p class="note">Honest framing for the architecture reviewer: this is the <b>to-be</b> design. The current build reads the same sources directly (fixtures or live PB HTTP APIs) — MCP standardises and scales that surface; the agent's reasoning is unchanged.</p>
+    </div>
+
+    <div class="callout tealc">
+      <h4>◆ Why you can trust it — grounding &amp; bounded autonomy</h4>
+      <ul class="tick">
+        <li><b>Deterministic grounding.</b> The LLM narrates and critiques; it never decides a breach. Every causal claim cites real, fetched evidence — date, channel, ticket id, call id — assembled in code.</li>
+        <li><b>A critic enforces it.</b> Any gap not traceable to fetched evidence is dropped before the RCA is stored — no hallucinated faults reach an operator.</li>
+        <li><b>Nothing auto-posts.</b> Public replies (including the RCA acknowledgement) are staged and shipped only on a confirm-gated one-click action.</li>
+        <li><b>Full audit trail.</b> Every run records the exact nodes that executed and their outputs — "what happened on this ticket" is reconstructable end-to-end.</li>
+      </ul>
+      <div class="slidebox">
+        <div class="sl">Slide-ready — architecture in one breath</div>
+        <ul>
+          <li>Deterministic spine (dedup · classify · identity) → LangGraph orchestration → autonomous, <b>grounded</b> RCA agent → <b>routed to the right BU owner</b> → human-confirmed action.</li>
+          <li>RCA evidence reached through an <b>MCP resource layer</b>: register a BU server, the agent uses it — no rewrite.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ PAGE 03 ============================ -->
+  <section class="page" data-page="impact">
+
+    <div class="sech"><span class="sx">03</span> Evaluation, continuous learning &amp; business impact</div>
+
+    <div class="card">
+      <div class="ctitle"><span class="n">EVAL</span> Every agent's accuracy is measured</div>
+      <p class="cnote">Each agent is scored against a curated golden set offline and monitored online for drift. The most safety-critical metric is identity precision — a wrong lead poisons the entire RCA.</p>
+      <table class="etab">
+        <thead><tr><th>Agent</th><th>What we measure</th><th>How</th><th>Headline metric</th></tr></thead>
+        <tbody>
+          <tr><td class="agent">Classifier</td><td>Right label, right confidence</td><td>Per-class precision / recall vs labelled set; calibration of confidence</td><td class="metric">macro-F1 · ECE</td></tr>
+          <tr><td class="agent">Extractor</td><td>Correct policy fields, no guessing</td><td>Field-level exact-match / F1; false-fill rate on absent fields</td><td class="metric">field F1</td></tr>
+          <tr><td class="agent">Identity resolver</td><td>Right customer or honest "unsure"</td><td>Confident-match precision; coverage; false-match rate (safety-critical)</td><td class="metric">match precision</td></tr>
+          <tr><td class="agent">RCA agent</td><td>Faithful, useful, well-owned</td><td>Automated citation-coverage check + LLM-as-judge on root-cause correctness &amp; action usefulness; owner-routing accuracy</td><td class="metric">grounding · judge score</td></tr>
+          <tr><td class="agent">Responder</td><td>On-tone, leak-free</td><td>Operator edit-distance; automated check that public replies leak no internal detail</td><td class="metric">edit rate</td></tr>
+        </tbody>
+      </table>
+      <p class="note">Surfaced on the <b>AI Agents</b> dashboard page (throughput, classifier output, confidence distributions, per-node latency, recent runs) — accuracy is operationalised, not a one-off benchmark.</p>
+    </div>
+
+    <div class="card">
+      <div class="ctitle"><span class="n">LEARN</span> Continuous feedback pipeline</div>
+      <p class="cnote">The system gets more accurate the more it's used. Operator actions are free, continuously growing labels — the human-review queue is a dataset, not just a backlog.</p>
+      <div class="loop">
+        <div class="lstep"><div class="ln">1 · capture</div><div class="lt2">Operator actions</div><div class="ld">Reply edits, RCA corrections, identity disambiguation, BU-POC dispositions.</div></div>
+        <div class="arrow">→</div>
+        <div class="lstep"><div class="ln">2 · curate</div><div class="lt2">Implicit labels</div><div class="ld">Edits &amp; confirms become ground-truth examples; mistakes become hard cases.</div></div>
+        <div class="arrow">→</div>
+        <div class="lstep"><div class="ln">3 · re-eval</div><div class="lt2">Golden set grows</div><div class="ld">Periodic scoring catches regressions before they ship.</div></div>
+        <div class="arrow">→</div>
+        <div class="lstep"><div class="ln">4 · improve</div><div class="lt2">Prompt · few-shot · SOP</div><div class="ld">Refine prompts, examples, and the SOP catalogue; fine-tuning candidate when volume justifies it.</div></div>
+        <div class="arrow">→</div>
+        <div class="lstep"><div class="ln">5 · redeploy</div><div class="lt2">Measure again</div><div class="ld">Loop closes; accuracy compounds.</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ctitle"><span class="n">IMPACT</span> Expected / potential business impact</div>
+      <p class="cnote">Each impact maps back to a measured as-is number, so it's directional and grounded — not an invented ROI.</p>
+      <div class="imp">
+        <div class="irow"><div class="from">Today: <b>171 h P90</b> to close a real complaint (worst ~15 days)</div><div class="to">Drafted RCA + owner on arrival → <b>collapse the long tail</b>, resolve in hours not weeks</div></div>
+        <div class="irow"><div class="from">Today: <b>4 people</b> acknowledging ~1,325 items/day, 92% of it noise</div><div class="to">Deterministic triage + auto-drafts → <b>capacity redirected</b> from acknowledging to resolving</div></div>
+        <div class="irow"><div class="from">Today: Twitter = <b>50% of negative</b>, public, tags insurers &amp; leadership</div><div class="to">Adjudicate the hotspot before it compounds → <b>lower reputational &amp; escalation risk</b></div></div>
+        <div class="irow"><div class="from">Today: Jun 13 <b>3× spike</b> found in the next-day report</div><div class="to">Real-time triage + engagement tracking → <b>incidents surface in minutes</b></div></div>
+        <div class="irow"><div class="from">Today: no severity, no compliance lens</div><div class="to">Risk-keyword priority (IRDAI · ombudsman · consumer court) + cited audit trail → <b>defensible compliance posture</b></div></div>
+        <div class="irow"><div class="from">Today: the same complaint recurs with <b>no systemic memory</b></div><div class="to">Grounded RCAs aggregate into <b>recurring-concern &amp; product-gap themes</b> — fix the cause, not the ticket</div></div>
+        <div class="irow"><div class="from">Today: every BU integration is bespoke</div><div class="to">One agent + MCP resource layer → <b>multi-BU leverage with no rewrite</b></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ctitle"><span class="n">VISIBILITY</span> Recurring concerns &amp; product gaps — tracked, not lost</div>
+      <p class="cnote">Because every RCA is structured and cited, individual cases roll up into patterns. The same root cause appearing across many complaints is no longer invisible — it becomes a ranked, owned, trackable signal.</p>
+      <div class="grid g3">
+        <div class="fcard" style="--accent:var(--coral)"><h4>Recurring concerns surfaced</h4><p>Root causes are aggregated across cases, so the issues driving <b>regular escalation</b> rise to the top instead of being re-solved one ticket at a time.</p></div>
+        <div class="fcard" style="--accent:var(--amber)"><h4>Product &amp; process gaps named</h4><p>Repeated gaps in the same product / SOP step expose a <b>product or process defect</b> — routed to the owning BU as a systemic fix, not a one-off reply.</p></div>
+        <div class="fcard" style="--accent:var(--teal)"><h4>Complete visibility</h4><p>Every concern is traceable from <b>first mention → grounded cause → owner → closure</b>, with citations — full audit trail and leadership-level reporting.</p></div>
+      </div>
+      <p class="note">This turns ORM from reactive ticket-closing into a <b>feedback signal for the business</b>: the complaints that keep coming back are measured, attributed, and driven to root-cause resolution.</p>
+    </div>
+
+    <div class="grid g2">
+      <div class="callout">
+        <h4>◆ The "what else" — cross-cutting strengths</h4>
+        <ul class="tick">
+          <li><b>Cost model.</b> Cheap model triages 100% of volume; heavier reasoning is reserved for the 3.6% hard core. Deterministic steps (dedup, identity, grounding) cost nothing.</li>
+          <li><b>Security &amp; governance.</b> MCP is the single least-privilege, auditable boundary to internal systems; PII stays inside; no autonomous public action.</li>
+          <li><b>Observability.</b> Per-case graph trace + analytics + agent-performance view = full operational visibility.</li>
+          <li><b>Reliability.</b> Grounding critic stops hallucination; the RCA loop is bounded; transient proxy errors are retried; deterministic fallbacks where possible.</li>
+          <li><b>Multilingual.</b> Hindi/Marathi/Tamil complaints exist in the feed — the LLM agents handle them natively.</li>
+        </ul>
+      </div>
+      <div class="callout warn">
+        <h4>◆ Multi-BU scale &amp; rollout</h4>
+        <div class="road" style="grid-template-columns:1fr;gap:8px">
+          <div class="phase" style="--accent:var(--teal)"><div class="pp">Phase 1 · now</div><div class="pt">Single flow, direct sources</div><ul><li>End-to-end pipeline live; RCA grounded; UI shipped</li></ul></div>
+          <div class="phase" style="--accent:var(--purple)"><div class="pp">Phase 2</div><div class="pt">MCP resource layer + BU onboarding</div><ul><li>Per-BU servers; agent auto-discovers; zero-config new BU</li></ul></div>
+          <div class="phase" style="--accent:var(--amber)"><div class="pp">Phase 3</div><div class="pt">Eval &amp; feedback automation</div><ul><li>Golden-set CI, drift alerts, operator-edit harvesting</li></ul></div>
+          <div class="phase" style="--accent:var(--coral)"><div class="pp">Phase 4</div><div class="pt">Breadth</div><ul><li>More channels &amp; BUs; fine-tune candidates where volume justifies</li></ul></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout tealc">
+      <h4>◆ Slide-ready — the close</h4>
+      <ul class="tick">
+        <li><b>We measure every agent</b> and <b>learn from every operator edit</b> — accuracy compounds with use.</li>
+        <li>Findings are <b>routed to the right BU owner automatically</b>, and recurring concerns / product gaps are <b>tracked with complete visibility</b> — so the causes behind regular escalation get fixed, not re-answered.</li>
+        <li>Impact is grounded in the baseline: <b>collapse 171 h tails</b>, <b>redirect 4 people from acknowledging to resolving</b>, <b>catch incidents in minutes</b>, and <b>scale to every BU through MCP with no rewrite</b>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="foot">
+    <span>Escalation Agent · backend-v2 · FastAPI · LangGraph · SQLite · React</span>
+    <span>As-is baseline: ORM signal 01–15 Jun 2026 · n=20,476 · 10 channels</span>
+  </div>
+</div>
+
+<script>
+const tabs=document.getElementById('tabs');
+const pages=[...document.querySelectorAll('.page')];
+function show(name){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.p===name));
+  pages.forEach(p=>p.classList.toggle('on',p.dataset.page===name));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.p);});
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "Data": [
+    {
+      "TicketId": 35480781,
+      "TicketDetailsID": "PB3652839016",
+      "ProductName": "Health",
+      "SupplierName": "Star Health",
+      "Status": "Query Resolved",
+      "LeadID": 887514729,
+      "PTBreached": "YES",
+      "IssueName": "Changes Required in Policy Details",
+      "SubIssueName": "Baby Addition",
+      "IsClosed": false
+    }
+  ],
+  "Message": "Success",
+  "ErrorCode": 0
+}

@@ -1,0 +1,18 @@
+{
+  "Data": [
+    {
+      "TicketId": 35729118,
+      "TicketDetailsID": "PB62761284",
+      "ProductName": "Health",
+      "SupplierName": "Aditya Birla",
+      "Status": "Closed - Customer Response on CSAT",
+      "LeadID": 1014060140,
+      "PTBreached": "YES",
+      "IssueName": "Claims Related Query",
+      "SubIssueName": "Help with Existing Claims",
+      "IsClosed": true
+    }
+  ],
+  "Message": "Success",
+  "ErrorCode": 0
+}

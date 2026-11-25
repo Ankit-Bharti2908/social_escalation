@@ -1,31 +1,25 @@
-import { Navigate, Route, Routes } from "react-router-dom";
-import Layout from "./components/Layout";
-import Analytics from "./pages/Analytics";
-import CaseDetail from "./pages/CaseDetail";
-import ClassificationReview from "./pages/ClassificationReview";
-import Dashboard from "./pages/Dashboard";
-import IdentityResolve from "./pages/IdentityResolve";
-import Review from "./pages/Review";
-import TrendDetail from "./pages/TrendDetail";
-import Trends from "./pages/Trends";
+import { lazy } from "react";
+import { Route, Routes } from "react-router-dom";
+import Layout from "@/components/Layout";
+
+const Dashboard = lazy(() => import("@/pages/Dashboard"));
+const Cases = lazy(() => import("@/pages/Cases"));
+const CaseDetail = lazy(() => import("@/pages/CaseDetail"));
+const Analytics = lazy(() => import("@/pages/Analytics"));
+const Agents = lazy(() => import("@/pages/Agents"));
+const Connectors = lazy(() => import("@/pages/Connectors"));
 
 export default function App() {
   return (
-    <Layout>
-      <Routes>
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
-        <Route path="/queue" element={<Navigate to="/dashboard" replace />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/case/:id" element={<CaseDetail />} />
-        <Route path="/trends" element={<Trends />} />
-        <Route path="/trends/:id" element={<TrendDetail />} />
-        <Route path="/classification" element={<ClassificationReview />} />
-        <Route path="/resolve" element={<IdentityResolve />} />
-        <Route path="/resolve/:id" element={<IdentityResolve />} />
-        <Route path="/review" element={<Review />} />
-        <Route path="/review/:id" element={<Review />} />
-        <Route path="/analytics" element={<Analytics />} />
-      </Routes>
-    </Layout>
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<Dashboard />} />
+        <Route path="cases" element={<Cases />} />
+        <Route path="cases/:id" element={<CaseDetail />} />
+        <Route path="analytics" element={<Analytics />} />
+        <Route path="agents" element={<Agents />} />
+        <Route path="connectors" element={<Connectors />} />
+      </Route>
+    </Routes>
   );
 }

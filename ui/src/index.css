@@ -2,53 +2,182 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  color-scheme: dark;
+@layer base {
+  :root {
+    /* cool-glass light */
+    --background: 216 30% 95%;
+    --foreground: 222 32% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 32% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 32% 12%;
+    --primary: 222 70% 50%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 215 28% 91%;
+    --secondary-foreground: 222 30% 22%;
+    --muted: 215 24% 90%;
+    --muted-foreground: 220 14% 38%;
+    --accent: 222 60% 90%;
+    --accent-foreground: 222 64% 32%;
+    --destructive: 0 60% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 216 22% 83%;
+    --input: 216 22% 85%;
+    --ring: 222 70% 50%;
+    --radius: 0.75rem;
+    --shadow-color: 220 45% 22%;
+
+    --good: 152 60% 32%;  --good-foreground: 0 0% 100%;  --good-soft: 152 46% 90%;
+    --warn: 32 90% 40%;   --warn-foreground: 0 0% 100%;  --warn-soft: 36 88% 90%;
+    --bad: 0 60% 48%;     --bad-foreground: 0 0% 100%;   --bad-soft: 0 68% 94%;
+    --info: 222 70% 50%;  --info-foreground: 0 0% 100%;  --info-soft: 222 64% 92%;
+    --brand: 222 70% 50%; --brand-soft: 222 64% 92%;
+
+    --chart-1: 222 70% 52%;
+    --chart-2: 152 55% 38%;
+    --chart-3: 38 84% 45%;
+    --chart-4: 280 52% 55%;
+    --chart-5: 0 60% 55%;
+    --chart-6: 190 68% 40%;
+    --chart-7: 322 52% 55%;
+    --chart-8: 48 80% 44%;
+  }
+
+  .dark {
+    /* command-center dark */
+    --background: 222 32% 7%;
+    --foreground: 213 24% 92%;
+    --card: 222 28% 10%;
+    --card-foreground: 213 24% 92%;
+    --popover: 222 30% 9%;
+    --popover-foreground: 213 24% 92%;
+    --primary: 217 91% 62%;
+    --primary-foreground: 222 47% 8%;
+    --secondary: 222 20% 16%;
+    --secondary-foreground: 213 24% 92%;
+    --muted: 222 18% 15%;
+    --muted-foreground: 215 18% 62%;
+    --accent: 222 32% 19%;
+    --accent-foreground: 213 30% 95%;
+    --destructive: 0 64% 56%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 222 18% 22%;
+    --input: 222 18% 24%;
+    --ring: 217 91% 62%;
+    --shadow-color: 222 60% 2%;
+
+    --good: 152 58% 46%;  --good-foreground: 152 80% 7%;  --good-soft: 152 38% 15%;
+    --warn: 38 92% 56%;   --warn-foreground: 38 90% 9%;   --warn-soft: 38 48% 17%;
+    --bad: 0 74% 63%;     --bad-foreground: 0 0% 100%;    --bad-soft: 0 42% 19%;
+    --info: 217 91% 62%;  --info-foreground: 0 0% 100%;   --info-soft: 217 48% 19%;
+    --brand: 217 91% 62%; --brand-soft: 217 48% 19%;
+
+    --chart-1: 217 91% 64%;
+    --chart-2: 152 60% 50%;
+    --chart-3: 38 92% 60%;
+    --chart-4: 280 66% 70%;
+    --chart-5: 0 75% 66%;
+    --chart-6: 190 76% 56%;
+    --chart-7: 322 66% 70%;
+    --chart-8: 48 86% 60%;
+  }
 }
 
-html,
-body,
-#root {
-  height: 100%;
-}
-
-body {
-  @apply bg-ink-950 text-slate-200 antialiased;
-  background-image:
-    radial-gradient(60rem 60rem at 110% -10%, rgba(99, 102, 241, 0.10), transparent 60%),
-    radial-gradient(50rem 50rem at -10% 110%, rgba(16, 185, 129, 0.06), transparent 55%);
-  background-attachment: fixed;
-}
-
-/* Slim, dark scrollbars */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: #323b56 transparent;
-}
-*::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-*::-webkit-scrollbar-thumb {
-  background: #252d42;
-  border-radius: 9999px;
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "ss01";
+  }
+  ::selection {
+    background: hsl(var(--primary) / 0.22);
+  }
+  ::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply rounded-full bg-border;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.5);
+  }
 }
 
 @layer components {
-  .card {
-    @apply rounded-2xl border border-ink-700/70 bg-ink-900/60 backdrop-blur;
+  .num {
+    @apply font-num tabular-nums;
   }
-  .btn {
-    @apply inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition
-      disabled:cursor-not-allowed disabled:opacity-40;
+  .mono {
+    @apply font-mono;
   }
-  .btn-primary {
-    @apply btn bg-indigo-500 text-white hover:bg-indigo-400 shadow-glow;
+  /* frosted sticky surfaces (topbar / floating bars) */
+  .glass {
+    background: hsl(var(--card) / 0.72);
+    -webkit-backdrop-filter: saturate(140%) blur(12px);
+    backdrop-filter: saturate(140%) blur(12px);
   }
-  .btn-ghost {
-    @apply btn border border-ink-700 bg-ink-850/60 text-slate-200 hover:border-ink-600 hover:bg-ink-800;
+  /* frosted elevated card surface — the default widget container */
+  .glass-card {
+    background: hsl(var(--card) / 0.80);
+    -webkit-backdrop-filter: saturate(140%) blur(10px);
+    backdrop-filter: saturate(140%) blur(10px);
+    border: 1px solid hsl(var(--border) / 0.9);
+    box-shadow:
+      0 1px 2px hsl(var(--shadow-color) / 0.05),
+      0 12px 30px -12px hsl(var(--shadow-color) / 0.18),
+      inset 0 1px 0 hsl(0 0% 100% / 0.6);
   }
-  .chip {
-    @apply inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-medium;
+  .dark .glass-card {
+    background: hsl(var(--card) / 0.64);
+    box-shadow:
+      0 1px 2px hsl(var(--shadow-color) / 0.4),
+      0 16px 38px -14px hsl(var(--shadow-color) / 0.65),
+      inset 0 1px 0 hsl(0 0% 100% / 0.05);
+  }
+  /* browsers without backdrop-filter get a solid (opaque) surface */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass,
+    .glass-card {
+      background: hsl(var(--card));
+    }
+  }
+  /* aurora / mesh backdrop for the app shell + hero sections */
+  .bg-mesh {
+    background-image:
+      radial-gradient(42rem 42rem at 100% -10%, hsl(var(--chart-1) / 0.16), transparent 60%),
+      radial-gradient(34rem 34rem at -8% 8%, hsl(var(--chart-4) / 0.13), transparent 55%),
+      radial-gradient(40rem 40rem at 50% 120%, hsl(var(--chart-2) / 0.10), transparent 55%);
+  }
+  .text-gradient {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(100deg, hsl(var(--foreground)), hsl(var(--primary)));
+  }
+}
+
+@layer utilities {
+  /* data-driven sizing via CSS-variable passthrough (no literal inline colors) */
+  .w-fill {
+    width: var(--value, 0%);
+  }
+  .h-fill {
+    height: var(--value, 0%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
   }
 }
