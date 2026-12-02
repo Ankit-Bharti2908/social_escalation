@@ -164,7 +164,7 @@ sources to pull, then produces a grounded root-cause analysis.
 
 - **Sources** (`app/sources.py`): lead-call / email / chat / insurer summaries, open tickets,
   ticket logs. `RCA_DATA_MODE=fixtures` (default, offline — `data/rca_fixtures/`) or `live`
-  (real PolicyBazaar APIs via httpx + auth keys).
+  (real upstream APIs via httpx + auth keys).
 - **SOP** (`app/sop.py`): the CRT Playbook Excel; `retrieve_sop` returns the rows relevant to
   the issue + insurer.
 - **Grounding**: each fetched source gets a stable `source_ref`; the synthesized RCA must cite

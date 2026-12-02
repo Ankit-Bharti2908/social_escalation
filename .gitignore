@@ -11,3 +11,10 @@ ui/dist/
 .pytest_cache/
 *.egg-info/
 uv.lock
+
+# Local session / debug / runtime data — never commit
+source_connector/shared/.auth/
+source_connector/shared/.debug/
+source_connector/shared/.env
+*.db
+*.db.bak*

@@ -1,4 +1,4 @@
-"""LLM-backed classification via the pbpartners proxy.
+"""LLM-backed classification via an LLM proxy.
 
 Sends a post to the proxy and asks for {category, sentiment} as JSON.
 Returns None on any failure (no key, network error, bad response) so the

@@ -18,7 +18,7 @@ if TYPE_CHECKING:  # only import the SDK for type checking, not at runtime
 def get_client() -> "OpenAI":
     from openai import OpenAI
 
-    # max_retries: the shared pbpartners proxy can return transient 429s (it fans out to
+    # max_retries: an OpenAI-compatible proxy can return transient 429s (e.g. when it fans out to
     # rate-limited Azure deployments); let the SDK back off and retry rather than failing the run.
     return OpenAI(
         api_key=settings.openai_api_key,
